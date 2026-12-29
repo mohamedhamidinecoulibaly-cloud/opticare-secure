@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Пациенты{% endblock %}
+{% block content %}
+<h1>{{ 'Мои карты пациентов' if is_client else 'Карты пациентов' }}</h1>
+<p class="lead">Данные карты хранятся в БД в зашифрованном виде; поиск выполняется после расшифровки на стороне сервера.</p>
+{% if not is_client %}
+<form class="card row" method="get"><input type="text" name="q" value="{{ term }}" placeholder="ФИО или номер карты" style="flex:1;min-width:220px"><button class="btn">Найти</button></form>
+{% endif %}
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>ФИО</th><th>Возраст</th><th>Полис ОМС</th><th></th></tr>
+  {% for p in rows %}
+  <tr><td>{{ p.id }}</td><td>{{ p.full_name }}</td><td>{{ p.age if p.age is not none else '—' }}</td><td>{{ p.oms_policy or '—' }}</td>
+    <td><a class="btn sec small" href="{{ url_for('main.patient_detail', patient_id=p.id) }}">Открыть</a></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Карт пока нет.</td></tr>{% endfor %}
+</table></div>
+{% if is_client %}
+<h2>Добавить карту пациента</h2>
+<div class="card">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid c2">
+      <div>{{ field(form.full_name) }}</div><div>{{ field(form.birth_date) }}</div>
+      <div>{{ field(form.oms_policy) }}</div><div>{{ field(form.address) }}</div>
+    </div>
+    {{ field(form.eye_history) }}
+    <p>{{ form.submit(class="btn") }}</p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

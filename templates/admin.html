@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Администрирование{% endblock %}
+{% block content %}
+<h1>Панель администратора</h1>
+<div class="grid c4">
+  <div class="card stat"><b>{{ stats.users }}</b><span>учётных записей</span></div>
+  <div class="card stat"><b>{{ stats.patients }}</b><span>карт пациентов</span></div>
+  <div class="card stat"><b>{{ stats.exams }}</b><span>протоколов осмотра</span></div>
+  <div class="card stat"><b>{{ stats.idor }}</b><span>попыток IDOR в аудите</span></div>
+</div>
+<div class="card row">
+  <form class="inline" method="post" action="{{ url_for('main.verify_signatures') }}">{{ action_form.hidden_tag() }}<button class="btn">Проверить ЭЦП протоколов</button></form>
+  <form class="inline" method="post" action="{{ url_for('main.verify_audit') }}">{{ action_form.hidden_tag() }}<button class="btn">Проверить цепочку аудита ({{ stats.audit }})</button></form>
+</div>
+
+<h2>Активные сессии</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Пользователь</th><th>Роль</th><th>Истекает (UTC)</th><th>IP</th><th></th></tr>
+  {% for s in sessions %}<tr><td>{{ s.id }}</td><td>{{ s.user.email }}</td><td>{{ s.user.role_label }}</td><td>{{ s.expires_at.strftime('%H:%M:%S') }}</td><td>{{ s.ip_address }}</td>
+    <td><form class="inline" method="post" action="{{ url_for('main.revoke_session', session_id=s.id) }}">{{ action_form.hidden_tag() }}<button class="btn danger small">Завершить</button></form></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Активных сессий нет.</td></tr>{% endfor %}
+</table></div>
+
+<h2>Учётные записи</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Email</th><th>ФИО</th><th>Роль</th><th>Действия</th></tr>
+  {% for u in users %}<tr><td>{{ u.id }}</td><td>{{ u.email }}</td><td>{{ u.full_name }}</td><td>{{ u.role_label }}</td>
+    <td>{% if current_user.can_manage_user(u) %}
+      <form class="inline row" method="post" action="{{ url_for('main.admin_set_password', user_id=u.id) }}">{{ pwd_form.hidden_tag() }}
+        <input type="password" name="new_password" placeholder="Новый пароль" style="width:150px" autocomplete="new-password"><button class="btn sec small">Сменить</button></form>
+      {% if current_user.can_delete_user(u) %}<form class="inline" method="post" action="{{ url_for('main.admin_delete_user', user_id=u.id) }}">{{ action_form.hidden_tag() }}<button class="btn danger small">Удалить</button></form>{% endif %}
+    {% else %}<span class="muted small">нет прав</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Модерация отзывов</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Врач</th><th>Оценка</th><th>Текст</th><th></th></tr>
+  {% for r in reviews %}<tr><td>{{ r.id }}</td><td>{{ r.doctor.full_name }}</td><td>{{ r.rating }}</td><td class="small">{{ r.text }}</td>
+    <td><form class="inline" method="post" action="{{ url_for('main.toggle_review', review_id=r.id) }}">{{ action_form.hidden_tag() }}<button class="btn sec small">{{ 'Скрыть' if r.is_visible else 'Показать' }}</button></form></td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Журнал аудита (последние записи)</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Время (UTC)</th><th>Событие</th><th>Описание</th><th>IP</th><th>Хеш</th></tr>
+  {% for a in audit %}<tr><td>{{ a.id }}</td><td>{{ a.created_at.strftime('%d.%m %H:%M:%S') }}</td>
+    <td><span class="badge {{ 'bad' if a.action in ('IDOR_ATTEMPT','ACCESS_DENIED','CSRF_BLOCKED','SIGNATURE_INVALID','LOGIN_FAILED','LOGIN_LOCKED') else '' }}">{{ a.action }}</span></td>
+    <td class="small">{{ a.details }}</td><td>{{ a.ip_address }}</td><td><code>{{ a.curr_hash[:12] }}…</code></td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

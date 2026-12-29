@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="card" style="max-width:440px;margin:0 auto">
+  <h1>Вход в систему</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.email, autocomplete="username") }}
+    {{ field(form.password, autocomplete="current-password") }}
+    <p>{{ form.submit(class="btn") }}</p>
+  </form>
+  <p class="muted small">Нет учётной записи? <a href="{{ url_for('main.register') }}">Зарегистрируйтесь как пациент</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Кабинет врача{% endblock %}
+{% block content %}
+<h1>Кабинет врача</h1>
+<p class="lead">Талоны на сегодня. Допустимы только переходы по диаграмме состояний: ожидает → приглашён → на приёме → завершён.</p>
+<div class="tablewrap"><table>
+  <tr><th>Талон</th><th>Пациент</th><th>Тип</th><th>Статус</th><th>Действия</th></tr>
+  {% for t in tickets %}
+  <tr>
+    <td><b>{{ t.code }}</b></td>
+    <td><a href="{{ url_for('main.patient_detail', patient_id=t.patient_id) }}">{{ t.patient.full_name }}</a></td>
+    <td>{{ t.category_label }}</td><td>{{ status_badge(t.status_label, t.status) }}</td>
+    <td>
+      {% for nxt in transitions[t.status] %}
+      <form class="inline" method="post" action="{{ url_for('main.ticket_status', ticket_id=t.id) }}">
+        {{ action_form.hidden_tag() }}<input type="hidden" name="new_status" value="{{ nxt }}">
+        <button class="btn small {{ 'danger' if nxt == 'cancelled' else '' }}">{{ {'called':'Пригласить','in_progress':'Начать приём','done':'Завершить','cancelled':'Отменить'}[nxt] }}</button>
+      </form>
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">На сегодня талонов нет.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge %}
+{% block title %}Электронная очередь{% endblock %}
+{% block content %}
+<h1>Табло электронной очереди</h1>
+<p class="lead">Публичное табло показывает только код талона, кабинет и статус — без фамилий и других персональных данных.</p>
+<div class="board">
+  {% for t in tickets %}
+    <div class="ticket {{ t.status }}">
+      <div class="code">{{ t.code }}</div>
+      <div class="small">{{ t.category_label }} · {{ cabinets.get(t.doctor_id, '—') }}</div>
+      <div style="margin-top:6px">{{ status_badge(t.status_label, t.status) }}</div>
+    </div>
+  {% else %}<div class="card" style="grid-column:1/-1">Активных талонов на сегодня нет.</div>{% endfor %}
+</div>
+
+{% if form %}
+<h2>Получить талон</h2>
+<div class="card">
+  {% if form.patient_id.choices %}
+  <form method="post" action="{{ url_for('main.take_ticket') }}" class="grid c3" novalidate>
+    {{ form.hidden_tag() }}
+    <div>{{ field(form.patient_id) }}</div>
+    <div>{{ field(form.doctor_id) }}</div>
+    <div>{{ field(form.category) }}</div>
+    <div>{{ form.submit(class="btn") }}</div>
+  </form>
+  {% else %}<p class="muted">Сначала создайте карту пациента на странице <a href="{{ url_for('main.patients') }}">«Пациенты»</a>.</p>{% endif %}
+</div>
+{% if my_tickets %}
+<h2>Мои талоны на сегодня</h2>
+<div class="tablewrap"><table>
+  <tr><th>Талон</th><th>Пациент</th><th>Статус</th><th></th></tr>
+  {% for t in my_tickets %}
+  <tr><td><b>{{ t.code }}</b></td><td>{{ t.patient.full_name }}</td><td>{{ status_badge(t.status_label, t.status) }}</td>
+    <td>{% if t.status in ('waiting','called') %}
+      <form class="inline" method="post" action="{{ url_for('main.cancel_ticket', ticket_id=t.id) }}">{{ action_form.hidden_tag() }}<button class="btn danger small">Отменить</button></form>
+    {% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}

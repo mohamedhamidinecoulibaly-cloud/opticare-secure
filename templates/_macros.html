@@ -1,0 +1,13 @@
+{% macro field(f, hint=None) %}
+  {{ f.label }}
+  {{ f(**kwargs) }}
+  {% if hint %}<div class="muted small">{{ hint }}</div>{% endif %}
+  {% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+{% endmacro %}
+
+{% macro stars(n) %}<span class="stars" title="{{ n }} из 5">{% for i in range(5) %}{{ '★' if i < n else '☆' }}{% endfor %}</span>{% endmacro %}
+
+{% macro status_badge(label, status) %}
+  {% set cls = {'waiting':'info','called':'warn','in_progress':'info','done':'ok','cancelled':'bad','new':'info','confirmed':'warn','scheduled':'warn','completed':'ok'}.get(status,'') %}
+  <span class="badge {{ cls }}">{{ label }}</span>
+{% endmacro %}

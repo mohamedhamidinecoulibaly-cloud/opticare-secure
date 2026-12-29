@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:0 auto">
+  <h1>Регистрация пациента</h1>
+  <p class="lead">ФИО и телефон будут сохранены в зашифрованном виде; пароль — в виде хеша PBKDF2-HMAC-SHA256.</p>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.full_name) }}
+    {{ field(form.email) }}
+    {{ field(form.phone) }}
+    {{ field(form.password, hint="Не менее 8 символов, буквы и цифры.") }}
+    {{ field(form.password2) }}
+    <p>{{ form.submit(class="btn") }}</p>
+  </form>
+</div>
+{% endblock %}

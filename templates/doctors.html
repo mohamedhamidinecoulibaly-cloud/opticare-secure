@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stars %}
+{% block title %}Врачи{% endblock %}
+{% block content %}
+<h1>Каталог врачей</h1>
+<p class="lead">Поиск по специальности и ФИО. Каталог доступен всем посетителям.</p>
+<form class="card row" method="get" novalidate>
+  <div style="flex:1;min-width:220px">{{ form.q(placeholder="Например: глаукома, ретинолог, Соколов") }}</div>
+  <div class="check">{{ form.surgeons_only() }} {{ form.surgeons_only.label }}</div>
+  {{ form.submit(class="btn") }}
+</form>
+{% if term %}<p class="muted">Найдено: {{ rows|length }} по запросу «{{ term }}»</p>{% endif %}
+<div class="grid c2">
+{% for user, p in rows %}
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b>{{ user.full_name }}</b>{% if p.performs_surgery %}<span class="badge ok">хирург</span>{% endif %}</div>
+    <div class="muted">{{ p.specialty }} · {{ p.cabinet }} · стаж {{ p.experience_years }} лет</div>
+    <p class="small">{{ p.bio }}</p>
+    <div class="row" style="justify-content:space-between">
+      <span>{% if ratings.get(user.id) %}{{ stars(ratings[user.id]|round|int) }} <span class="muted small">{{ '%.1f'|format(ratings[user.id]) }}</span>{% else %}<span class="muted small">нет оценок</span>{% endif %}</span>
+      <a class="btn sec small" href="{{ url_for('main.doctor_reviews', doctor_id=user.id) }}">Отзывы</a>
+    </div>
+  </div>
+{% else %}
+  <div class="card">Врачи по вашему запросу не найдены.</div>
+{% endfor %}
+</div>
+{% endblock %}

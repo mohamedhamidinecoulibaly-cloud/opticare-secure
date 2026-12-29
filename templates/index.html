@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Защищённая информационная система офтальмологического центра</h1>
+  <p>Электронная очередь без персональных данных, карты пациентов и протоколы осмотров с электронной подписью, заявки на операции и лазерные процедуры.</p>
+  <div class="row">
+    <a class="btn sec" href="{{ url_for('main.queue_board') }}">Табло очереди</a>
+    <a class="btn sec" href="{{ url_for('main.doctors') }}">Найти врача</a>
+  </div>
+</section>
+<div class="grid c3">
+  <div class="card stat"><b>{{ stats.doctors }}</b><span>врачей и специалистов</span></div>
+  <div class="card stat"><b>{{ stats.surgeons }}</b><span>хирургов-офтальмологов</span></div>
+  <div class="card stat"><b>{{ stats.waiting }}</b><span>пациентов ожидают сегодня</span></div>
+</div>
+<h2>Как защищены данные</h2>
+<div class="grid c3">
+  <div class="card"><b>Шифрование Fernet</b><p class="muted small">ФИО, паспорт, полис ОМС, диагнозы и заключения хранятся в БД только в зашифрованном виде (AES-128-CBC + HMAC-SHA256).</p></div>
+  <div class="card"><b>ЭЦП протоколов осмотра</b><p class="muted small">Каждый протокол подписывается HMAC-SHA256; подмена остроты зрения или диагноза в БД обнаруживается проверкой.</p></div>
+  <div class="card"><b>Неизменяемый аудит</b><p class="muted small">События безопасности связаны цепочкой ключевых хешей; удаление или правка записи нарушает цепочку.</p></div>
+  <div class="card"><b>Пять ролей (RBAC)</b><p class="muted small">Гость, пациент, врач, администратор, главный врач; защита от IDOR на каждой карте пациента.</p></div>
+  <div class="card"><b>Сессии на 5 минут</b><p class="muted small">Серверный реестр токенов, принудительное завершение, блокировка учётной записи после 5 неудачных входов.</p></div>
+  <div class="card"><b>Защита от веб-атак</b><p class="muted small">CSRF-токены, очистка HTML (bleach), параметризованные запросы, ограничение частоты, заголовки CSP.</p></div>
+</div>
+{% endblock %}

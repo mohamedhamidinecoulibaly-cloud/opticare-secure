@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<h1>Мой профиль</h1>
+<p class="lead">{{ current_user.email }} · {{ current_user.role_label }}</p>
+<div class="grid c2">
+  <div class="card">
+    <h2 style="margin-top:0">Персональные данные</h2>
+    <form method="post" novalidate>
+      {{ pform.hidden_tag() }}
+      {{ field(pform.full_name) }}
+      {{ field(pform.phone) }}
+      {{ field(pform.passport_data, hint="Хранится в зашифрованном виде.") }}
+      <p>{{ pform.submit(class="btn") }}</p>
+    </form>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Смена пароля</h2>
+    <form method="post" novalidate>
+      {{ wform.hidden_tag() }}
+      {{ field(wform.old_password) }}
+      {{ field(wform.new_password) }}
+      <p>{{ wform.submit(class="btn") }}</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

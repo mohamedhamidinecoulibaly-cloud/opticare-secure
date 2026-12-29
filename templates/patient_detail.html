@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge %}
+{% block title %}Карта пациента{% endblock %}
+{% block content %}
+<h1>Карта пациента №{{ patient.id }}</h1>
+<div class="card">
+  <dl class="kv">
+    <dt>ФИО</dt><dd>{{ patient.full_name }}</dd>
+    <dt>Дата рождения</dt><dd>{{ patient.birth_date }} ({{ patient.age if patient.age is not none else '—' }} лет)</dd>
+    <dt>Полис ОМС</dt><dd>{{ patient.oms_policy or '—' }}</dd>
+    <dt>Адрес</dt><dd>{{ patient.address or '—' }}</dd>
+    <dt>Глазной анамнез</dt><dd>{{ patient.eye_history or '—' }}</dd>
+  </dl>
+  <p class="muted small" style="margin-bottom:0">Все поля выше хранятся в БД в зашифрованном виде.</p>
+</div>
+
+<h2>Протоколы осмотров</h2>
+<div class="tablewrap"><table>
+  <tr><th>Дата</th><th>Врач</th><th>Visus OD / OS</th><th>ВГД OD / OS</th><th>Диагноз</th><th>Заключение и план</th><th>ЭЦП</th></tr>
+  {% for e in exams %}
+  <tr>
+    <td>{{ e.exam_date.strftime('%d.%m.%Y') }}</td><td>{{ e.doctor.full_name }}</td>
+    <td class="visus">{{ '%.2f'|format(e.visus_od) }} / {{ '%.2f'|format(e.visus_os) }}</td>
+    <td>{{ e.iop_od }} / {{ e.iop_os }}</td>
+    <td>{{ e.diagnosis }}</td>
+    <td class="small">{{ e.conclusion }}{% if e.treatment_plan %}<br><span class="muted">План: {{ e.treatment_plan }}</span>{% endif %}</td>
+    <td>{% if e.verify_signature() %}<span class="badge ok">подпись верна</span>{% else %}<span class="badge bad">НАРУШЕНА</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">Протоколов пока нет.</td></tr>{% endfor %}
+</table></div>
+
+<h2>Заявки на операции</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Процедура</th><th>Дата</th><th>Статус</th></tr>
+  {% for s in surgeries %}<tr><td>{{ s.id }}</td><td>{{ s.procedure }}</td><td>{{ s.desired_date.strftime('%d.%m.%Y') }}</td><td>{{ status_badge(s.status_label, s.status) }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Заявок нет.</td></tr>{% endfor %}
+</table></div>
+{% if can('create_surgery_request') %}<p><a class="btn sec" href="{{ url_for('main.surgeries', patient=patient.id) }}">Создать заявку на операцию</a></p>{% endif %}
+
+{% if exam_form %}
+<h2>Новый протокол осмотра</h2>
+<div class="card">
+  <form method="post" action="{{ url_for('main.create_exam', patient_id=patient.id) }}" novalidate>
+    {{ exam_form.hidden_tag() }}
+    <div class="grid c3">
+      <div>{{ field(exam_form.exam_date) }}</div>
+      <div>{{ field(exam_form.visus_od, step="0.05") }}</div><div>{{ field(exam_form.visus_os, step="0.05") }}</div>
+      <div>{{ field(exam_form.iop_od) }}</div><div>{{ field(exam_form.iop_os) }}</div>
+      <div>{{ field(exam_form.diagnosis) }}</div>
+    </div>
+    {{ field(exam_form.complaints) }}
+    {{ field(exam_form.conclusion) }}
+    {{ field(exam_form.treatment_plan) }}
+    <p>{{ exam_form.submit(class="btn") }}</p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

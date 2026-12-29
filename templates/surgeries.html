@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, status_badge %}
+{% block title %}Операции{% endblock %}
+{% block content %}
+<h1>Заявки на операции и лазерные процедуры</h1>
+<p class="lead">Показание, телефон и комментарий хранятся в зашифрованном виде.{% if not can_view_medical %} Администратору медицинские поля скрыты (принцип наименьших привилегий).{% endif %}</p>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Пациент</th><th>Процедура</th><th>Срочность</th><th>Дата</th><th>Показание</th><th>Статус</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.id }}</td>
+    <td>{% if can_view_medical or current_user.role == 'client' %}{{ r.patient.full_name }}{% else %}карта №{{ r.patient_id }}{% endif %}</td>
+    <td>{{ r.procedure }}</td><td>{{ r.urgency_label }}</td><td>{{ r.desired_date.strftime('%d.%m.%Y') }}</td>
+    <td class="small">{% if can_view_medical %}{{ r.indication }}{% else %}<span class="muted">скрыто</span>{% endif %}</td>
+    <td>{{ status_badge(r.status_label, r.status) }}</td>
+    <td>
+      {% for nxt in transitions[r.status] %}
+        {% if current_user.role == 'client' and nxt != 'cancelled' %}{% elif current_user.role == 'admin' and nxt == 'completed' %}{% else %}
+        <form class="inline" method="post" action="{{ url_for('main.surgery_status', req_id=r.id) }}">
+          {{ action_form.hidden_tag() }}<input type="hidden" name="new_status" value="{{ nxt }}">
+          <button class="btn small {{ 'danger' if nxt == 'cancelled' else 'sec' }}">{{ {'confirmed':'Подтвердить','scheduled':'Назначить','completed':'Выполнена','cancelled':'Отменить'}[nxt] }}</button>
+        </form>{% endif %}
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="8" class="muted">Заявок пока нет.</td></tr>{% endfor %}
+</table></div>
+{% if current_user.role != 'admin' %}
+<h2>Новая заявка</h2>
+<div class="card">
+  {% if form.patient_id.choices %}
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid c3">
+      <div>{{ field(form.patient_id) }}</div><div>{{ field(form.procedure) }}</div><div>{{ field(form.urgency) }}</div>
+      <div>{{ field(form.desired_date) }}</div><div>{{ field(form.contact_phone) }}</div>
+    </div>
+    {{ field(form.indication) }}
+    {{ field(form.comment) }}
+    <p>{{ form.submit(class="btn") }}</p>
+  </form>
+  {% else %}<p class="muted">Сначала создайте карту пациента.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
